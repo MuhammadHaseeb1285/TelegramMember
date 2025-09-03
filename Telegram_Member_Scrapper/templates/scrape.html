@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Scrape Members - Telegram Dashboard</title>
+	<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+	<header class="tg-header">
+		<div class="tg-header-inner">
+			<div class="logo">Scrape Members</div>
+			<a class="btn" href="/">CSV Dashboard</a>
+			<a class="btn" href="/auth">Login</a>
+		</div>
+	</header>
+
+	<main class="container">
+		<form class="search-form" method="post" action="/scrape">
+			<input type="text" name="target" value="{{ target }}" placeholder="Enter group/channel name or @username or link to scrape" required />
+			<button type="submit">Scrape</button>
+		</form>
+
+		{% if target %}
+		<div class="row-actions" id="addActions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+			<input id="destInput" type="text" name="dest" value="{{ dest_identifier }}" placeholder="Destination (@username or invite link)" style="min-width:360px;" />
+			<button class="btn" id="saveDestBtn" type="button">Save Destination</button>
+			<button class="btn" id="addAllBtn" type="button">Add Members</button>
+			<span class="page-indicator">Adds are processed sequentially with safe delays.</span>
+		</div>
+		{% endif %}
+
+		{% if note %}
+		<div class="empty" style="margin-top:10px;">{{ note }}</div>
+		{% endif %}
+
+		{% if target %}
+		<h3 style="margin-top:16px;">Results for: {{ target }}</h3>
+		{% endif %}
+
+		<div class="members one-per-row" style="margin-top:12px;">
+			{% for m in members %}
+			{% set key = m.user_id %}
+			{% set badge = add_status.get(key) if add_status else None %}
+			<div class="member-card" data-user-id="{{ m.user_id }}">
+				<div class="avatar">{{ (m.name or m.username or '?')[:1]|upper }}</div>
+				<div class="info">
+					<div class="top">
+						<div class="name">{{ m.name or 'Unknown Name' }}</div>
+						{% if m.username %}
+						<div class="username">@{{ m.username }}</div>
+						{% endif %}
+					</div>
+					<div class="bottom muted"></div>
+				</div>
+				<div class="right-meta">
+					<div class="id-pill">ID: {{ m.user_id }}</div>
+					<span class="status-badge {{ badge.status if badge else 'ready' }}">{{ (badge.status if badge else 'ready') | replace('_',' ') }}</span>
+				</div>
+			</div>
+			{% endfor %}
+			{% if not members and target %}
+			<div class="empty">No members found or access is restricted.</div>
+			{% endif %}
+		</div>
+	</main>
+
+	<script>
+	(function(){
+		function updateBadges(statusMap){
+			if(!statusMap) return;
+			document.querySelectorAll('.member-card').forEach(function(card){
+				var uid = card.getAttribute('data-user-id');
+				var s = statusMap[uid];
+				if(!s) return;
+				var badge = card.querySelector('.status-badge');
+				if(!badge) return;
+				badge.textContent = (s.status || 'ready').replaceAll('_',' ');
+				badge.className = 'status-badge ' + (s.status || 'ready');
+			});
+		}
+		function poll(){
+			fetch('/scrape/status').then(function(r){return r.json()}).then(function(data){
+				updateBadges(data);
+				setTimeout(poll, 2000);
+			}).catch(function(){ setTimeout(poll, 3000); });
+		}
+		poll();
+
+		var destInput = document.getElementById('destInput');
+		var saveBtn = document.getElementById('saveDestBtn');
+		var addBtn = document.getElementById('addAllBtn');
+
+		function toast(text){
+			var el = document.createElement('div');
+			el.className = 'page-indicator';
+			el.textContent = text;
+			var actions = document.getElementById('addActions');
+			actions && actions.appendChild(el);
+			setTimeout(function(){ el.remove(); }, 3500);
+		}
+
+		saveBtn && saveBtn.addEventListener('click', function(){
+			var val = (destInput && destInput.value || '').trim();
+			var form = new FormData();
+			form.append('dest', val);
+			fetch('/scrape/set_dest', { method: 'POST', body: form }).then(function(){ toast('Destination saved'); });
+		});
+
+		addBtn && addBtn.addEventListener('click', function(){
+			var val = (destInput && destInput.value || '').trim();
+			fetch('/scrape/add_all', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ dest: val })
+			}).then(function(r){ return r.json(); }).then(function(resp){
+				if(resp && resp.ok){ toast('Started adding to ' + (resp.target || 'destination')); }
+				else { toast('Could not start adding'); }
+			}).catch(function(){ toast('Network error'); });
+		});
+	})();
+	</script>
+</body>
+</html>

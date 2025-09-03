@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Telegram Members Dashboard</title>
+	<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+	<header class="tg-header">
+		<div class="tg-header-inner">
+			<div class="logo">Telegram Members</div>
+			<form class="search-form" method="get" action="/">
+				<input type="text" name="q" value="{{ query }}" placeholder="Search by username, name or user id" />
+				<input type="hidden" name="per_page" value="{{ per_page }}" />
+				<button type="submit">Search</button>
+			</form>
+			<a class="btn" href="/scrape" title="Go to on-demand scraper" style="margin-left:auto;">Scrape</a>
+			<form class="refresh-form" method="post" action="/refresh">
+				<button type="submit" title="Reload CSV">Refresh</button>
+			</form>
+		</div>
+	</header>
+
+	<main class="container">
+		<div class="meta">
+			<div>Total members: <strong>{{ total }}</strong></div>
+			{% if last_updated %}
+			<div>Last updated: <strong>{{ last_updated }}</strong></div>
+			{% endif %}
+		</div>
+
+		<div class="members one-per-row">
+			{% for m in members %}
+			<div class="member-card">
+				<div class="avatar">{{ (m.name or m.username or '?')[:1]|upper }}</div>
+				<div class="info">
+					<div class="top">
+						<div class="name">{{ m.name or 'Unknown Name' }}</div>
+						{% if m.username %}
+						<div class="username">@{{ m.username }}</div>
+						{% endif %}
+					</div>
+					<div class="bottom muted">{{ m.access_hash and 'access_hash hidden' or '' }}</div>
+				</div>
+				<div class="id-pill">ID: {{ m.user_id }}</div>
+			</div>
+			{% endfor %}
+			{% if not members %}
+			<div class="empty">No members to display.</div>
+			{% endif %}
+		</div>
+
+		<div class="pagination">
+			{% set prev_page = page - 1 %}
+			{% set next_page = page + 1 %}
+			<div class="pages">
+				{% if prev_page >= 1 %}
+				<a class="btn" href="/?q={{ query }}&page={{ prev_page }}&per_page={{ per_page }}">Prev</a>
+				{% else %}
+				<span class="btn disabled">Prev</span>
+				{% endif %}
+				<span class="page-indicator">Page {{ page }}{% if total and per_page %} of {{ (total // per_page) + (1 if total % per_page else 0) }}{% endif %}</span>
+				{% if (page * per_page) < total %}
+				<a class="btn" href="/?q={{ query }}&page={{ next_page }}&per_page={{ per_page }}">Next</a>
+				{% else %}
+				<span class="btn disabled">Next</span>
+				{% endif %}
+			</div>
+			<form class="per-page" method="get" action="/">
+				<input type="hidden" name="q" value="{{ query }}" />
+				<label for="per_page">Per page</label>
+				<select id="per_page" name="per_page" onchange="this.form.submit()">
+					{% for n in [25, 50, 100, 200] %}
+					<option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
+					{% endfor %}
+				</select>
+			</form>
+		</div>
+	</main>
+</body>
+</html>

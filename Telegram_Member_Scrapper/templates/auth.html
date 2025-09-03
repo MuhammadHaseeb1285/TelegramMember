@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Telegram Login</title>
+  <meta name="theme-color" content="#0e1621" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="tg-header">
+    <div class="tg-header-inner">
+      <div class="logo">Telegram Login</div>
+      <div class="right">
+        <a class="btn" href="/">CSV Dashboard</a>
+        <a class="btn" href="/scrape">Scrape</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <div class="meta" role="status" aria-live="polite">
+          {% for cat, msg in msgs %}
+            <div class="page-indicator">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <h3>Start Login</h3>
+    <form id="start-form" class="search-form" method="post" action="/auth" autocomplete="on" style="display:grid; grid-template-columns: 1fr 1.2fr auto; align-items:end;">
+      <input type="hidden" name="action" value="start" />
+
+      <label class="sr-only" for="session">Session</label>
+      <select name="session" id="session" required>
+        <option value="scrape">Scrape Session</option>
+        <option value="add">Add Session</option>
+      </select>
+
+      <label class="sr-only" for="phone">Phone number</label>
+      <input
+        class="phone-input"
+        type="tel"
+        id="phone"
+        name="phone"
+        placeholder="Phone number, e.g. +1234567890"
+        inputmode="tel"
+        autocomplete="tel"
+        required
+      />
+
+      <button class="btn" type="submit">Send Code</button>
+    </form>
+
+    <h3 style="margin-top:18px;">Complete Login</h3>
+    <form id="complete-form" class="search-form" method="post" action="/auth" autocomplete="one-time-code" style="display:grid; grid-template-columns: 1fr auto; align-items:end;">
+      <input type="hidden" name="action" value="complete" />
+      <!-- session determined from last step; UI kept simple -->
+
+      <label class="sr-only" for="code">Login code</label>
+      <input
+        class="code-input"
+        type="text"
+        id="code"
+        name="code"
+        placeholder="Enter code from Telegram"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        required
+      />
+
+      <label class="sr-only" for="password">Two-step password (if enabled)</label>
+      <input
+        class="code-input"
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Two-step password (if enabled)"
+        autocomplete="current-password"
+      />
+
+      <button class="btn" type="submit">Verify &amp; Sign In</button>
+    </form>
+  </main>
+</body>
+</html>
